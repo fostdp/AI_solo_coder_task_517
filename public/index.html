@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>太阳周日视运动演示</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 0 0 20px rgba(255, 200, 0, 0.5);
+        }
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        .canvas-container {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 20px;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        canvas {
+            border-radius: 50%;
+            box-shadow: 0 0 50px rgba(100, 150, 255, 0.3);
+        }
+        .controls {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 30px;
+            backdrop-filter: blur(10px);
+        }
+        .control-group {
+            margin-bottom: 25px;
+        }
+        label {
+            display: block;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+            color: #ffd700;
+        }
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.2);
+            outline: none;
+            -webkit-appearance: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #ffd700, #ff8c00);
+            cursor: pointer;
+            box-shadow: 0 0 15px rgba(255, 200, 0, 0.8);
+        }
+        .value-display {
+            text-align: center;
+            font-size: 1.5em;
+            margin-top: 10px;
+            color: #fff;
+        }
+        .info-panel {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .info-item:last-child {
+            border-bottom: none;
+        }
+        .info-label {
+            color: #aaa;
+        }
+        .info-value {
+            color: #ffd700;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+        .btn {
+            background: linear-gradient(135deg, #ffd700, #ff8c00);
+            color: #1a1a2e;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 5px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(255, 200, 0, 0.6);
+        }
+        .btn-group {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+        .saved-locations {
+            margin-top: 30px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 20px;
+        }
+        .location-item {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        .location-item:hover {
+            background: rgba(255, 215, 0, 0.2);
+        }
+        .observation-history {
+            margin-top: 30px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .observation-item {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            font-size: 0.9em;
+        }
+        .direction-labels {
+            position: relative;
+            width: 400px;
+            height: 400px;
+        }
+        .direction-label {
+            position: absolute;
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #ffd700;
+        }
+        .north { top: 5px; left: 50%; transform: translateX(-50%); }
+        .south { bottom: 5px; left: 50%; transform: translateX(-50%); }
+        .east { right: 5px; top: 50%; transform: translateY(-50%); }
+        .west { left: 5px; top: 50%; transform: translateY(-50%); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌞 太阳周日视运动演示</h1>
+        
+        <div class="main-content">
+            <div class="canvas-container">
+                <div class="direction-labels">
+                    <span class="direction-label north">北</span>
+                    <span class="direction-label south">南</span>
+                    <span class="direction-label east">东</span>
+                    <span class="direction-label west">西</span>
+                    <canvas id="skyCanvas" width="400" height="400"></canvas>
+                </div>
+            </div>
+            
+            <div class="controls">
+                <div class="control-group">
+                    <label>🌍 地理纬度: <span id="latitudeValue">40°</span></label>
+                    <input type="range" id="latitudeSlider" min="-90" max="90" value="40" step="1">
+                </div>
+                
+                <div class="control-group">
+                    <label>📅 太阳赤纬 (季节): <span id="declinationValue">0°</span></label>
+                    <input type="range" id="declinationSlider" min="-23.5" max="23.5" value="0" step="0.5">
+                </div>
+                
+                <div class="control-group">
+                    <label>⏰ 时间 (小时): <span id="timeValue">12:00</span></label>
+                    <input type="range" id="timeSlider" min="0" max="24" value="12" step="0.1">
+                </div>
+                
+                <div class="control-group">
+                    <label>📆 一年中的第几天: <span id="dayValue">第 100 天</span></label>
+                    <input type="range" id="daySlider" min="1" max="365" value="100" step="1">
+                </div>
+                
+                <div class="info-panel">
+                    <div class="info-item">
+                        <span class="info-label">🌅 日出时间</span>
+                        <span class="info-value" id="sunrise">--:--</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">🌇 日落时间</span>
+                        <span class="info-value" id="sunset">--:--</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">⏰ 昼长</span>
+                        <span class="info-value" id="dayLength">--</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">☀️ 正午太阳高度角</span>
+                        <span class="info-value" id="noonAltitude">--°</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">📍 当前太阳高度角</span>
+                        <span class="info-value" id="currentAltitude">--°</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">🧭 当前太阳方位角</span>
+                        <span class="info-value" id="currentAzimuth">--°</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">⏱️ 时间方程</span>
+                        <span class="info-value" id="equationOfTime">--</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">☀️ 真太阳时</span>
+                        <span class="info-value" id="solarTime">--:--</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">🌙 月相</span>
+                        <span class="info-value" id="moonPhase">--</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">🍃 节气</span>
+                        <span class="info-value" id="solarTerm">--</span>
+                    </div>
+                </div>
+                
+                <div class="btn-group">
+                    <button class="btn" id="saveLocation">💾 保存位置</button>
+                    <button class="btn" id="saveObservation">📝 记录观测</button>
+                    <button class="btn" id="animateBtn">▶️ 播放动画</button>
+                    <button class="btn" id="toggleMoon">🌙 隐藏月亮</button>
+                    <button class="btn" id="togglePlanets">🪐 隐藏行星</button>
+                    <button class="btn" id="toggleSundial">⏱️ 显示日晷</button>
+                    <button class="btn" id="toggleComparison">📊 季节比较</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <div class="saved-locations">
+                <h2>📍 已保存的位置</h2>
+                <div id="locationsList"></div>
+            </div>
+            
+            <div class="observation-history">
+                <h2>📋 观测记录</h2>
+                <div id="observationsList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
